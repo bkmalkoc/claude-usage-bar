@@ -1,0 +1,31 @@
+name: ClaudeUsageBar
+options:
+  deploymentTarget:
+    macOS: "13.0"
+  bundleIdPrefix: com.example
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    PRODUCT_BUNDLE_IDENTIFIER: com.example.ClaudeUsageBar
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+targets:
+  ClaudeUsageBar:
+    type: application
+    platform: macOS
+    sources:
+      - ClaudeUsageBar
+    info:
+      path: ClaudeUsageBar/Info.plist
+      properties:
+        LSUIElement: true
+        LSMinimumSystemVersion: "13.0"
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+    settings:
+      base:
+        INFOPLIST_FILE: ClaudeUsageBar/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
