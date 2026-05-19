@@ -36,8 +36,19 @@ struct MenuContent: View {
 
             Divider()
 
+            if store.isRefreshingCreds {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Refreshing credentials via Claude Code…")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             HStack {
                 Button("Refresh") { store.refreshNow() }
+                Button("Refresh creds") { store.refreshCredentials() }
+                    .disabled(store.isRefreshingCreds)
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }
             }

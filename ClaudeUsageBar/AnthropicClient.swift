@@ -2,13 +2,17 @@ import Foundation
 
 enum AnthropicClientError: LocalizedError {
     case missingToken
+    case expiredToken
     case http(Int, String)
     case transport(Error)
 
     var errorDescription: String? {
         switch self {
-        case .missingToken: return "No Claude Code token in Keychain"
-        case .http(let code, let body): return "HTTP \(code): \(body.prefix(120))"
+        case .missingToken:
+            return "No Claude Code token in Keychain. Run `claude` in your terminal to log in."
+        case .expiredToken:
+            return "Claude Code access token expired. Run `claude` (or any prompt) in your terminal to refresh it, then click Refresh."
+        case .http(let code, let body): return "HTTP \(code): \(body.prefix(160))"
         case .transport(let error): return error.localizedDescription
         }
     }
@@ -27,9 +31,11 @@ struct AnthropicClient {
     }()
 
     static func poll() async throws -> Usage {
-        guard let token = Keychain.readClaudeCodeToken() else {
+        guard let creds = Keychain.readClaudeCodeCredentials() else {
             throw AnthropicClientError.missingToken
         }
+        if creds.isExpired { throw AnthropicClientError.expiredToken }
+        let token = creds.accessToken
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
@@ -50,15 +56,18 @@ struct AnthropicClient {
             throw AnthropicClientError.http(0, "no response")
         }
         // We accept any status — headers are present on 200 and on rate-limit denials.
-        if http.statusCode >= 500 {
-            let bodyStr = String(data: data, encoding: .utf8) ?? ""
-            throw AnthropicClientError.http(http.statusCode, bodyStr)
-        }
-
         let now = Date()
 
         func header(_ name: String) -> String? {
             return http.value(forHTTPHeaderField: name)
+        }
+
+        // If Anthropic didn't return the rate-limit headers, the request was
+        // rejected before metering — surface the HTTP status + body so the
+        // dropdown shows what actually went wrong instead of "unknown / 0%".
+        if header("anthropic-ratelimit-unified-5h-utilization") == nil {
+            let bodyStr = String(data: data, encoding: .utf8) ?? ""
+            throw AnthropicClientError.http(http.statusCode, bodyStr)
         }
 
         func pct(_ raw: String?) -> Int {
